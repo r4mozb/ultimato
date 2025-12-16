@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<title>Sistema do Clube - Firebase</title>
+<style>
+body { font-family: Arial, sans-serif; background-color: #f0f8ff; display:flex; justify-content:center; align-items:flex-start; padding-top:50px; margin:0; }
+.container { background-color:#fff; padding:30px; border-radius:15px; box-shadow:0 4px 10px rgba(0,0,0,0.1); width:500px; text-align:center; }
+h2,h3{ margin-bottom:10px; }
+input, button, textarea { width:100%; padding:10px; margin:8px 0; border-radius:8px; border:1px solid #ccc; box-sizing:border-box; }
+button { background-color:#007bff; color:white; border:none; cursor:pointer; }
+button:hover { background-color:#0056b3; }
+.success{color:green;margin-top:10px;}
+.hidden{display:none;}
+.lista{margin-top:10px;padding-left:15px;text-align:left;}
+li{cursor:pointer;}
+</style>
+</head>
+<body>
+
+<!-- Tela Inicial -->
+<div class="container" id="telaInicial">
+    <h2>Bem-vindo ao Sistema do Clube</h2>
+    <button onclick="mostrarCadastroClube()">Cadastrar Clube</button>
+    <button onclick="mostrarLogin()">Entrar no Login</button>
+</div>
+
+<!-- Cadastro do Clube -->
+<div class="container hidden" id="cadastroClube">
+    <h2>Cadastro do Clube</h2>
+    <input type="text" id="nomeClube" placeholder="Nome do Clube">
+    <input type="text" id="diretoria" placeholder="Nome do Diretor(a)">
+    <input type="password" id="senhaClube" placeholder="Senha do Clube">
+    <button onclick="cadastrarClube()">Cadastrar Clube</button>
+    <p class="success" id="msgClube"></p>
+    <button onclick="voltarTelaInicial('cadastroClube')">Voltar</button>
+</div>
+
+<!-- Login do Clube -->
+<div class="container hidden" id="loginClube">
+    <h2>Login do Clube</h2>
+    <input type="text" id="loginNomeClube" placeholder="Nome do Clube">
+    <input type="password" id="loginSenha" placeholder="Senha do Clube">
+    <button onclick="entrarClube()">Entrar</button>
+    <p class="success" id="msgLogin"></p>
+    <button onclick="voltarTelaInicial('loginClube')">Voltar</button>
+</div>
+
+<!-- Página do Clube -->
+<div class="container hidden" id="paginaClube">
+    <h2>Página do Clube: <span id="nomeClubeDisplay"></span></h2>
+
+    <h3>Informações do Clube</h3>
+    <input type="text" id="fundacao" placeholder="Fundação">
+    <input type="text" id="diretorPrincipal" placeholder="Diretor(a) Principal">
+    <input type="text" id="diretoresAssociados" placeholder="Diretores(as) Associados(as)">
+
+    <h3>Cadastros</h3>
+    <button onclick="abrirCadastroLider()">Cadastrar Liderança</button>
+    <button onclick="abrirCadastroDesbravador()">Cadastrar Desbravadores</button>
+
+    <h3>Liderança</h3>
+    <ul id="listaLideres" class="lista"></ul>
+
+    <h3>Desbravadores</h3>
+    <ul id="listaDesbravadores" class="lista"></ul>
+</div>
+
+<!-- Cadastro da Liderança -->
+<div class="container hidden" id="cadastroLideranca">
+    <h2>Cadastro da Liderança</h2>
+    <input type="text" id="nomeLider" placeholder="Nome do Líder">
+    <input type="text" id="cargo" placeholder="Cargo">
+    <button onclick="cadastrarLider()">Cadastrar Liderança</button>
+    <p class="success" id="msgLider"></p>
+    <button onclick="voltarPaginaClube()">Voltar</button>
+</div>
+
+<!-- Cadastro de Desbravadores -->
+<div class="container hidden" id="cadastroDesbravador">
+    <h2>Cadastro de Desbravadores</h2>
+    <input type="text" id="nomeDesbravador" placeholder="Nome do Desbravador">
+    <input type="text" id="idadeDesbravador" placeholder="Idade">
+    <button onclick="cadastrarDesbravador()">Cadastrar Desbravador</button>
+    <p class="success" id="msgDesbravador"></p>
+    <button onclick="voltarPaginaClube()">Voltar</button>
+</div>
+
+<!-- Firebase compat -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+
+<script>
+// Firebase config
+const firebaseConfig = {
+  apiKey: "AIzaSyDHy_vWyVFxV_qFxThl7rawh5WRPb8fgMY",
+  authDomain: "planilhadbv.firebaseapp.com",
+  projectId: "planilhadbv",
+  storageBucket: "planilhadbv.firebasestorage.app",
+  messagingSenderId: "32413438142",
+  appId: "1:32413438142:web:005c69fd3d98c4c35c4eef",
+  measurementId: "G-J86XW736JR"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
+// Tela
+function mostrarCadastroClube(){document.getElementById('telaInicial').classList.add('hidden');document.getElementById('cadastroClube').classList.remove('hidden');}
+function mostrarLogin(){document.getElementById('telaInicial').classList.add('hidden');document.getElementById('loginClube').classList.remove('hidden');}
+function voltarTelaInicial(id){document.getElementById(id).classList.add('hidden');document.getElementById('telaInicial').classList.remove('hidden');}
+
+// Cadastro Clube sem Gmail
+function cadastrarClube(){
+    const nome=document.getElementById('nomeClube').value;
+    const diretor=document.getElementById('diretoria').value;
+    const senha=document.getElementById('senhaClube').value;
+    if(!nome||!diretor||!senha){alert("Preencha todos os campos!"); return;}
+    db.collection('clubes').where('nome','==',nome).get().then(snapshot=>{
+        if(!snapshot.empty){alert("Clube já cadastrado!"); return;}
+        db.collection('clubes').add({
+            nome:nome,
+            diretor:diretor,
+            senha:senha,
+            fundacao:"",
+            diretoresAssociados:"",
+            lideres:[],
+            desbravadores:[]
+        }).then(docRef=>{
+            window.uidAtual = docRef.id;
+            mostrarPaginaClube();
+        });
+    });
+}
+
+// Login sem Gmail
+function entrarClube(){
+    const nome=document.getElementById('loginNomeClube').value;
+    const senha=document.getElementById('loginSenha').value;
+    if(!nome||!senha){alert("Preencha todos os campos!"); return;}
+    db.collection('clubes').where('nome','==',nome).where('senha','==',senha).get().then(snapshot=>{
+        if(snapshot.empty){alert("Clube ou senha incorretos!"); return;}
+        const doc=snapshot.docs[0];
+        window.uidAtual=doc.id;
+        const c=doc.data();
+        document.getElementById('nomeClubeDisplay').innerText=c.nome;
+        document.getElementById('fundacao').value=c.fundacao;
+        document.getElementById('diretorPrincipal').value=c.diretor;
+        document.getElementById('diretoresAssociados').value=c.diretoresAssociados;
+        window.lideres=c.lideres||[];
+        window.desbravadores=c.desbravadores||[];
+        atualizarListaLideres();
+        atualizarListaDesbravadores();
+        document.getElementById('telaInicial').classList.add('hidden');
+        document.getElementById('loginClube').classList.add('hidden');
+        document.getElementById('cadastroClube').classList.add('hidden');
+        document.getElementById('paginaClube').classList.remove('hidden');
+    });
+}
+
+// Página do clube
+function mostrarPaginaClube(){document.getElementById('cadastroClube').classList.add('hidden');document.getElementById('loginClube').classList.add('hidden');document.getElementById('telaInicial').classList.add('hidden');document.getElementById('paginaClube').classList.remove('hidden');}
+
+// Liderança
+function abrirCadastroLider(){document.getElementById('paginaClube').classList.add('hidden');document.getElementById('cadastroLideranca').classList.remove('hidden');}
+function cadastrarLider(){
+    const nome=document.getElementById('nomeLider').value;
+    const cargo=document.getElementById('cargo').value;
+    if(!nome||!cargo){alert("Preencha todos os campos!");return;}
+    window.lideres.push({nome:nome,cargo:cargo,anotacoes:"",relatorio:""});
+    db.collection('clubes').doc(window.uidAtual).update({lideres:window.lideres});
+    document.getElementById('nomeLider').value="";document.getElementById('cargo').value="";
+    atualizarListaLideres();alert("Líder cadastrado!");}
+function atualizarListaLideres(){
+    const ul=document.getElementById('listaLideres');ul.innerHTML="";
+    window.lideres.forEach((l,index)=>{
+        const li=document.createElement('li');li.textContent=`${l.nome} - ${l.cargo}`;ul.appendChild(li);
+    });
+}
+
+// Desbravadores
+function abrirCadastroDesbravador(){document.getElementById('paginaClube').classList.add('hidden');document.getElementById('cadastroDesbravador').classList.remove('hidden');}
+function cadastrarDesbravador(){
+    const nome=document.getElementById('nomeDesbravador').value;
+    const idade=document.getElementById('idadeDesbravador').value;
+    if(!nome||!idade){alert("Preencha todos os campos!");return;}
+    window.desbravadores.push({nome:nome,idade:idade,anotacoes:"",relatorio:""});
+    db.collection('clubes').doc(window.uidAtual).update({desbravadores:window.desbravadores});
+    document.getElementById('nomeDesbravador').value="";document.getElementById('idadeDesbravador').value="";
+    atualizarListaDesbravadores();alert("Desbravador cadastrado!");
+}
+function atualizarListaDesbravadores(){
+    const ul=document.getElementById('listaDesbravadores');ul.innerHTML="";
+    window.desbravadores.forEach((d,index)=>{
+        const li=document.createElement('li');li.textContent=`${d.nome}, ${d.idade} anos`;ul.appendChild(li);
+    });
+}
+
+// Voltar
+function voltarPaginaClube(){
+    document.getElementById('cadastroLideranca').classList.add('hidden');
+    document.getElementById('cadastroDesbravador').classList.add('hidden');
+    document.getElementById('paginaClube').classList.remove('hidden');
+}
+</script>
+</body>
+</html>
+
